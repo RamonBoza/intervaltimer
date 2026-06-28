@@ -111,35 +111,21 @@ function App() {
 
   return (
     <main className="app-shell">
-      <header className="top-bar">
-        <div>
-          <p className="eyebrow">Interval Timer Pro</p>
-          <input
-            aria-label="Routine name"
-            className="routine-title"
-            value={routine.name}
-            onChange={(event) => setRoutine({...routine, name: event.target.value})}
-          />
-        </div>
-        <div className="summary-pill">{steps.length} steps</div>
+      <header className="app-header">
+        <button className="header-icon" aria-label="Menu">
+          =
+        </button>
+        <div className="brand-lockup">Interval Timer Pro</div>
+        <button className="header-icon" aria-label="Settings">
+          *
+        </button>
       </header>
-
-      <nav className="tab-bar" aria-label="Main screens">
-        <button className={screen === "builder" ? "active" : ""} onClick={() => setScreen("builder")}>
-          Builder
-        </button>
-        <button className={screen === "player" ? "active" : ""} onClick={() => setScreen("player")}>
-          Timer
-        </button>
-        <button className={screen === "templates" ? "active" : ""} onClick={() => setScreen("templates")}>
-          Templates
-        </button>
-      </nav>
 
       {screen === "builder" && (
         <RoutineBuilder
           routine={routine}
           totalDuration={totalDuration}
+          stepCount={steps.length}
           onRoutineChange={setRoutine}
           onAddStep={addStep}
           onAddLoop={addLoop}
@@ -153,6 +139,21 @@ function App() {
       {screen === "player" && <TimerPlayer routine={routine} />}
 
       {screen === "templates" && <TemplatesScreen onLoad={loadTemplate} />}
+
+      <nav className="bottom-nav" aria-label="Main screens">
+        <button className={screen === "builder" ? "active" : ""} onClick={() => setScreen("builder")}>
+          <span>Build</span>
+          Builder
+        </button>
+        <button className={screen === "player" ? "active" : ""} onClick={() => setScreen("player")}>
+          <span>Time</span>
+          Timer
+        </button>
+        <button className={screen === "templates" ? "active" : ""} onClick={() => setScreen("templates")}>
+          <span>Grid</span>
+          Templates
+        </button>
+      </nav>
     </main>
   );
 }
@@ -160,6 +161,7 @@ function App() {
 function RoutineBuilder({
   routine,
   totalDuration,
+  stepCount,
   onRoutineChange,
   onAddStep,
   onAddLoop,
@@ -170,6 +172,7 @@ function RoutineBuilder({
 }: {
   routine: Routine;
   totalDuration: number;
+  stepCount: number;
   onRoutineChange: (routine: Routine) => void;
   onAddStep: (parentId: string | null) => void;
   onAddLoop: (parentId: string | null) => void;
@@ -180,12 +183,26 @@ function RoutineBuilder({
 }) {
   return (
     <section className="screen-stack">
-      <div className="stats-grid">
-        <div className="stat-card">
-          <span>Total</span>
-          <strong>{formatTime(totalDuration)}</strong>
+      <div className="builder-hero">
+        <label className="field-label" htmlFor="routine-name">
+          Routine name
+        </label>
+        <input
+          id="routine-name"
+          aria-label="Routine name"
+          className="routine-title"
+          value={routine.name}
+          onChange={(event) => onRoutineChange({...routine, name: event.target.value})}
+        />
+        <div className="hero-rule" />
+        <div className="routine-metrics">
+          <span>{stepCount} steps</span>
+          <span>{formatTime(totalDuration)}</span>
         </div>
-        <label className="toggle-card">
+      </div>
+
+      <div className="settings-strip">
+        <label>
           <span>5s Delay</span>
           <input
             type="checkbox"
@@ -195,7 +212,7 @@ function RoutineBuilder({
             }
           />
         </label>
-        <label className="toggle-card">
+        <label>
           <span>Sound</span>
           <input
             type="checkbox"
@@ -203,7 +220,7 @@ function RoutineBuilder({
             onChange={(event) => onRoutineChange({...routine, soundEnabled: event.target.checked})}
           />
         </label>
-        <label className="toggle-card">
+        <label>
           <span>Motivator</span>
           <input
             type="checkbox"
@@ -240,7 +257,7 @@ function RoutineBuilder({
           Add Loop
         </button>
         <button className="primary-action" onClick={onStart} disabled={routine.nodes.length === 0}>
-          Start
+          Start Workout
         </button>
       </div>
     </section>
@@ -266,8 +283,9 @@ function NodeCard({
 }) {
   if (node.type === "step") {
     return (
-      <article className="node-card step-card" style={{borderLeftColor: node.color ?? "#1ec8c8"}}>
+      <article className="node-card step-card" style={{borderLeftColor: node.color ?? "#4deee0"}}>
         <div className="card-row">
+          <div className="drag-handle">::</div>
           <input
             aria-label="Step name"
             className="node-name"
@@ -276,19 +294,19 @@ function NodeCard({
           />
           <div className="icon-actions">
             <button aria-label="Move up" onClick={() => onMove(node.id, -1)}>
-              ↑
+              Up
             </button>
             <button aria-label="Move down" onClick={() => onMove(node.id, 1)}>
-              ↓
+              Down
             </button>
             <button aria-label="Delete" onClick={() => onDelete(node.id)}>
-              ×
+              x
             </button>
           </div>
         </div>
         <div className="duration-controls">
           <button onClick={() => onUpdate(node.id, {durationSeconds: Math.max(1, node.durationSeconds - 5)})}>
-            −
+            -
           </button>
           <input
             aria-label="Duration seconds"
@@ -304,7 +322,7 @@ function NodeCard({
             aria-label="Step color"
             className="color-swatch"
             type="color"
-            value={node.color ?? "#1ec8c8"}
+            value={node.color ?? "#4deee0"}
             onChange={(event) => onUpdate(node.id, {color: event.target.value})}
           />
         </div>
@@ -315,21 +333,23 @@ function NodeCard({
   return (
     <article className="node-card loop-card" style={{marginLeft: `${Math.min(level, 3) * 8}px`}}>
       <div className="card-row">
+        <div className="drag-handle">::</div>
         <input
           aria-label="Loop name"
-          className="node-name"
+          className="node-name loop-name"
           value={node.name}
           onChange={(event) => onUpdate(node.id, {name: event.target.value})}
         />
+        <div className="repeat-badge">{node.repeatCount}x repeats</div>
         <div className="icon-actions">
           <button aria-label="Move up" onClick={() => onMove(node.id, -1)}>
-            ↑
+            Up
           </button>
           <button aria-label="Move down" onClick={() => onMove(node.id, 1)}>
-            ↓
+            Down
           </button>
           <button aria-label="Delete" onClick={() => onDelete(node.id)}>
-            ×
+            x
           </button>
         </div>
       </div>
@@ -358,8 +378,8 @@ function NodeCard({
         ))}
       </div>
       <div className="inline-actions">
-        <button onClick={() => onAddStep(node.id)}>Add Child Step</button>
-        <button onClick={() => onAddLoop(node.id)}>Add Child Loop</button>
+        <button onClick={() => onAddStep(node.id)}>Add Step</button>
+        <button onClick={() => onAddLoop(node.id)}>Add Loop</button>
       </div>
     </article>
   );
@@ -376,6 +396,8 @@ function TimerPlayer({routine}: {routine: Routine}) {
 
   const currentStep = steps[index];
   const nextStep = steps[index + 1];
+  const stepProgress = currentStep ? 1 - remaining / currentStep.durationSeconds : 0;
+  const ringProgress = Math.max(0.02, Math.min(1, stepProgress));
   const totalRemaining =
     status === "delay"
       ? delayRemaining + getTotalDuration(steps)
@@ -471,14 +493,25 @@ function TimerPlayer({routine}: {routine: Routine}) {
   return (
     <section className="player-screen">
       <div className="timer-panel">
-        <p className="eyebrow">{status === "delay" ? "Starting in" : currentStep?.context.join(" • ") || "Ready"}</p>
+        <p className="step-chip">
+          {status === "delay" ? "Starting in" : `Step ${steps.length ? index + 1 : 0} of ${steps.length}`}
+        </p>
         <h1>{status === "delay" ? "Get Ready" : currentStep?.name ?? "No steps"}</h1>
-        <div className="timer-value">{status === "delay" ? delayRemaining : formatTime(remaining)}</div>
+        <p className="context-line">{currentStep?.context.join(" / ") || "Ready"}</p>
+        <div
+          className="timer-ring"
+          style={{background: `conic-gradient(#4deee0 ${ringProgress * 360}deg, #172132 0deg)`}}
+        >
+          <div className="timer-ring-inner">
+            <div className="timer-value">{status === "delay" ? delayRemaining : formatTime(remaining)}</div>
+            <div className="next-pill">
+              <span>Next up</span>
+              <strong>{nextStep?.name ?? "Finish"}</strong>
+            </div>
+          </div>
+        </div>
         <div className="progress-text">
           {steps.length > 0 ? `${Math.min(index + 1, steps.length)} / ${steps.length}` : "0 / 0"}
-        </div>
-        <div className="progress-track">
-          <div style={{width: `${steps.length ? ((index + 1) / steps.length) * 100 : 0}%`}} />
         </div>
       </div>
 
@@ -498,7 +531,7 @@ function TimerPlayer({routine}: {routine: Routine}) {
           Prev
         </button>
         <button
-          className="primary-action"
+          className="play-action"
           onClick={status === "running" || status === "delay" ? () => setStatus("paused") : start}
           disabled={steps.length === 0 || status === "complete"}
         >
@@ -511,12 +544,12 @@ function TimerPlayer({routine}: {routine: Routine}) {
         <button onClick={() => setStatus("idle")}>Stop</button>
       </div>
 
-      <div className="stats-grid">
-        <label className="toggle-card">
+      <div className="settings-strip">
+        <label>
           <span>Sound</span>
           <input type="checkbox" checked={soundEnabled} onChange={(event) => setSoundEnabled(event.target.checked)} />
         </label>
-        <label className="toggle-card">
+        <label>
           <span>Motivator</span>
           <input
             type="checkbox"
@@ -532,24 +565,48 @@ function TimerPlayer({routine}: {routine: Routine}) {
 function TemplatesScreen({onLoad}: {onLoad: (routine: Routine) => void}) {
   return (
     <section className="screen-stack">
+      <div className="templates-intro">
+        <h1>Workout Templates</h1>
+        <p>Choose a preset routine to start your session instantly.</p>
+      </div>
       {templates.map((template) => {
         const steps = flattenRoutine(template);
+        const category = getTemplateCategory(template.name);
+
         return (
           <article className="template-card" key={template.name}>
             <div>
+              <div className="template-meta">
+                <span>{category}</span>
+                <span>{formatTime(getTotalDuration(steps))}</span>
+              </div>
               <h2>{template.name}</h2>
-              <p>
-                {steps.length} steps · {formatTime(getTotalDuration(steps))}
-              </p>
+              <p>{steps.length} steps. Load this routine and tune it for your workout.</p>
             </div>
             <button className="primary-action" onClick={() => onLoad(template)}>
-              Load
+              Load Template
             </button>
           </article>
         );
       })}
     </section>
   );
+}
+
+function getTemplateCategory(name: string) {
+  if (name.includes("Tabata")) {
+    return "High Intensity";
+  }
+  if (name.includes("HIIT")) {
+    return "Strength";
+  }
+  if (name.includes("EMOM")) {
+    return "Stamina";
+  }
+  if (name.includes("Breathing")) {
+    return "Recovery";
+  }
+  return "Custom";
 }
 
 export default App;
